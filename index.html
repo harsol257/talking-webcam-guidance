@@ -2,7 +2,7 @@
 <html lang="hi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ID और चेहरा जाँच: आवाज़ मार्गदर्शन (अभ्यास सिमुलेशन)</title>
 <style>
   :root {
@@ -15,6 +15,7 @@
             --accent: #7fa8ff; --accent-fg: #0e1116; --ok: #6fe39a; --bad: #ff8a97; --panel: #181d25; }
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html { font-size: 18px; }
   body { margin: 0; background: var(--bg); color: var(--fg);
          font-family: "Noto Sans Devanagari", "Mukta", "Nirmala UI", system-ui, sans-serif; line-height: 1.6; }
@@ -33,42 +34,73 @@
   label { display: block; margin: 0.7rem 0 0.2rem; font-weight: 600; }
   select, input[type=number] { width: 100%; min-height: 2.8rem; padding: 0.3rem 0.6rem; border-radius: 0.5rem;
            border: 2px solid var(--line); background: var(--bg); }
-  .check { display: flex; align-items: center; gap: 0.6rem; margin: 0.6rem 0; font-weight: 600; }
-  .check input { width: 1.5rem; height: 1.5rem; }
+  .check { display: flex; align-items: flex-start; gap: 0.6rem; margin: 0.6rem 0; }
+  .check label { margin: 0; }
+  .check input { width: 1.5rem; height: 1.5rem; flex: none; margin-top: 0.15rem; }
   fieldset { border: 2px solid var(--line); border-radius: 0.6rem; margin: 0.8rem 0; padding: 0.4rem 0.9rem 0.8rem; }
   legend { font-weight: 700; padding: 0 0.4rem; }
-  .radios label { display: flex; align-items: center; gap: 0.6rem; font-weight: 600; margin: 0.4rem 0; }
+  .radios label { display: flex; align-items: center; gap: 0.6rem; margin: 0.4rem 0; }
   .radios input { width: 1.4rem; height: 1.4rem; }
-  .stage { position: relative; margin-top: 0.8rem; background: #000; border-radius: 0.6rem; overflow: hidden; min-height: 8rem; }
-  .stage video, .stage canvas { display: block; width: 100%; height: auto; }
-  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .mirror { transform: scaleX(-1); }
-  #status { margin: 0.8rem 0; padding: 0.8rem 1rem; border-radius: 0.6rem; background: var(--panel);
-            border: 2px solid var(--line); font-size: 1.15rem; font-weight: 700; min-height: 3.4rem; }
-  #status.ok { border-color: var(--ok); color: var(--ok); }
-  #status.bad { border-color: var(--bad); }
-  ul#checks { list-style: none; padding: 0; margin: 0; }
-  ul#checks li { padding: 0.35rem 0.2rem; border-bottom: 1px solid var(--line); }
+  ul.list { list-style: none; padding: 0; margin: 0; }
+  ul.list li { padding: 0.35rem 0.2rem; border-bottom: 1px solid var(--line); }
   .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   details { margin-top: 1.2rem; border: 2px solid var(--line); border-radius: 0.6rem; padding: 0.3rem 0.9rem 0.9rem; }
   summary { cursor: pointer; font-weight: 700; padding: 0.7rem 0; }
   .grid { display: grid; grid-template-columns: 1fr; gap: 0 1rem; }
   @media (min-width: 40rem) { .grid { grid-template-columns: 1fr 1fr; } }
+
+  /* ============ Amazon जैसी पूरी-स्क्रीन सिमुलेशन ============ */
+  .sim { position: fixed; inset: 0; z-index: 1000; background: #000; color: #fff; overflow: hidden;
+         font-family: "Amazon Ember", system-ui, "Noto Sans Devanagari", sans-serif; }
+  .sim video, .sim canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .sim canvas { pointer-events: none; }
+  .mirror { transform: scaleX(-1); }
+  .sim button { min-height: 0; border: 0; background: none; color: #fff; padding: 0; font-weight: 400; }
+  .sim button:focus-visible { outline: 0.7vw solid #ffb000; outline-offset: 0.5vw; }
+
+  .sim-back { position: absolute; left: 5.1vw; top: calc(env(safe-area-inset-top, 0px) + 2.7%); width: 8.1vw; height: 8.1vw; max-width: 4.5rem; max-height: 4.5rem;
+              min-width: 3rem; min-height: 3rem; border: 0.6vw solid #2f8f00 !important; border-radius: 0.6vw; display: grid; place-items: center; }
+  .sim-back svg { width: 55%; height: 55%; }
+  .sim-banner { position: absolute; left: 9.26%; width: 81.5%; top: 17.2%; min-height: 9.4vw; padding: 1.2vw 2vw; border-radius: 1vw;
+                background: #262626; display: grid; place-items: center; text-align: center; font-size: max(3.6vw, 1rem); line-height: 1.35; }
+  .sim-banner.ok { background: #14532d; }
+  .sim-banner.bad { background: #3b1a1a; }
+  .sim-frame { position: absolute; left: 9.26%; width: 81.5%; top: 24.45%; height: 67.9vw; border: 0.6vw solid #fff; border-radius: 3vw; }
+  .sim-bracket { position: absolute; left: 4.55%; top: 3.7vw; width: 90.9%; height: 46.8vw; }
+  .sim-bracket i { position: absolute; width: 3.5vw; height: 3.5vw; border: 0 solid #fff; }
+  .sim-bracket .tl { left: 0; top: 0; border-left-width: 0.45vw; border-top-width: 0.45vw; border-top-left-radius: 1vw; }
+  .sim-bracket .tr { right: 0; top: 0; border-right-width: 0.45vw; border-top-width: 0.45vw; border-top-right-radius: 1vw; }
+  .sim-bracket .bl { left: 0; bottom: 0; border-left-width: 0.45vw; border-bottom-width: 0.45vw; border-bottom-left-radius: 1vw; }
+  .sim-bracket .br { right: 0; bottom: 0; border-right-width: 0.45vw; border-bottom-width: 0.45vw; border-bottom-right-radius: 1vw; }
+  .sim-tray { position: absolute; left: 0.7%; right: 0.7%; bottom: 0.7vw; height: 13.4vw; background: #e6e6e6; color: #111;
+              border-radius: 0 0 2.4vw 2.4vw; display: flex; align-items: center; gap: 3vw; padding: 0 3vw; font-size: max(3.7vw, 1rem); }
+  .sim-tray svg { width: 10.2vw; height: auto; flex: none; }
+  .sim-tips { position: absolute; left: 0; right: 0; top: 65.7%; margin: 0 auto; width: max-content; display: flex; align-items: center; gap: 1.6vw; font-size: max(4vw, 1rem); padding: 1.5vw; }
+  .sim-tips svg { width: 4.6vw; height: 4.6vw; min-width: 1.4rem; min-height: 1.4rem; }
+  .sim-torch { position: absolute; right: 13%; top: 88.5%; width: 9vw; height: 9vw; min-width: 3rem; min-height: 3rem; display: grid; place-items: center; }
+  .sim-torch svg { width: 100%; height: 100%; }
+  .sim-report { position: absolute; left: 9.26%; top: 88.5%; min-height: 3rem; padding: 0 3vw; font-size: max(3.6vw, 0.95rem); border: 0.3vw solid #888 !important; border-radius: 1.2vw; }
+  .sim-panelbtn { position: absolute; left: 9.26%; top: 82%; min-height: 3rem; font-size: max(3.4vw, 0.9rem); text-decoration: underline; }
+  .sim-foot { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 0.8%); text-align: center; color: #8a8a8a; font-size: max(1.4vw, 0.6rem); }
+  .sim-panel { position: absolute; left: 3%; right: 3%; bottom: 3%; max-height: 52%; overflow: auto; background: rgba(0,0,0,0.88); border: 1px solid #666; border-radius: 1rem; padding: 0.6rem 1rem; font-size: 0.95rem; z-index: 5; }
+  .sim-panel li { border-color: #444; }
+  dialog { max-width: 36rem; width: 92vw; border-radius: 1rem; padding: 1rem 1.2rem; background: var(--bg); color: var(--fg); border: 2px solid var(--line); }
+  dialog::backdrop { background: rgba(0,0,0,0.7); }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
-<main>
+<main id="setup">
   <h1>ID और चेहरा जाँच: आवाज़ मार्गदर्शन</h1>
-  <p class="note">यह सिर्फ़ <strong>अभ्यास के लिए सिमुलेशन</strong> है। यह Amazon या किसी भी सेवा से जुड़ा नहीं है, और "यहाँ पास" का मतलब "वहाँ पास" की गारंटी नहीं है।
-    कैमरे की तस्वीर आपके फ़ोन से बाहर कहीं नहीं भेजी जाती।</p>
+  <p class="note">यह सिर्फ़ <strong>अभ्यास के लिए सिमुलेशन</strong> है, जो Amazon की ID-सत्यापन स्क्रीन जैसी दिखती है। इसका Amazon से कोई संबंध नहीं है,
+    और यहाँ पास होने का मतलब वहाँ पास होने की गारंटी नहीं है। कैमरे की तस्वीर फ़ोन से बाहर नहीं जाती।</p>
 
   <section aria-labelledby="h-start">
     <h2 id="h-start">शुरू करें</h2>
     <fieldset class="radios">
       <legend>कौन-सी जाँच?</legend>
-      <label><input type="radio" name="mode" value="id" checked> ID कार्ड की जाँच</label>
-      <label><input type="radio" name="mode" value="face"> चेहरे की जाँच (चौकोर में चेहरा)</label>
+      <label><input type="radio" name="mode" value="id" checked> ID कार्ड की जाँच (आगे का हिस्सा)</label>
+      <label><input type="radio" name="mode" value="face"> चेहरे की जाँच</label>
     </fieldset>
 
     <label for="facing">कौन-सा कैमरा?</label>
@@ -85,7 +117,7 @@
 
     <label for="placement">कार्ड कैसे रखा है? (सिर्फ़ ID जाँच में)</label>
     <select id="placement">
-      <option value="upright">सीधा खड़ा, कैमरे के सामने (हवा में या दीवार पर)</option>
+      <option value="upright">सीधा खड़ा, कैमरे के सामने</option>
       <option value="lying">मेज़ पर लेटा हुआ, फ़ोन ऊपर से देख रहा है</option>
     </select>
 
@@ -102,33 +134,22 @@
       <option value="both">दोनों से</option>
     </select>
 
-    <div class="check"><input type="checkbox" id="beep"><label for="beep" style="margin:0">ध्वनि संकेत (beep) भी चाहिए</label></div>
-    <div class="check"><input type="checkbox" id="photoCheck"><label for="photoCheck" style="margin:0">ID पर फोटो की जाँच भी करें (अतिरिक्त मॉडल डाउनलोड होगा)</label></div>
+    <div class="check"><input type="checkbox" id="shortMsgs" checked><label for="shortMsgs">संक्षिप्त निर्देश (छोटे वाक्य, जल्दी बोले जाते हैं)</label></div>
+    <div class="check"><input type="checkbox" id="stereo"><label for="stereo">स्टीरियो ध्वनि संकेत, प्रयोगात्मक (हेडफ़ोन के साथ): आवाज़ जिस कान में आए, कार्ड या चेहरा उसी ओर है। आवाज़ बीच में आए तो स्थिति सही है। ऊँची टोन का मतलब कार्ड ऊपर है।</label></div>
+    <div class="check"><input type="checkbox" id="beep"><label for="beep">साधारण beep भी चाहिए</label></div>
+    <div class="check"><input type="checkbox" id="photoCheck"><label for="photoCheck">ID पर फोटो की जाँच भी करें (अतिरिक्त मॉडल डाउनलोड होगा)</label></div>
+    <div class="check"><input type="checkbox" id="showLines" checked><label for="showLines">जाँच की रेखाएँ स्क्रीन पर दिखाएँ (देखने वाले सहायक के लिए)</label></div>
 
     <div class="row">
-      <button id="startBtn" class="primary" type="button">कैमरा शुरू करें</button>
-      <button id="stopBtn" type="button" disabled>रोकें</button>
+      <button id="startBtn" class="primary" type="button">सत्यापन स्क्रीन खोलें और कैमरा शुरू करें</button>
     </div>
     <div class="row">
-      <button id="reportBtn" type="button">पूरी रिपोर्ट सुनिए</button>
       <button id="testVoiceBtn" type="button">आवाज़ जाँचिए</button>
       <button id="calibBtn" type="button">धुंधलापन-पैमाना सेट करें</button>
     </div>
-  </section>
-
-  <section aria-labelledby="h-live">
-    <h2 id="h-live">अभी की स्थिति</h2>
-    <div id="status" role="status" aria-live="off">कैमरा बंद है।</div>
-    <div class="stage" id="stage">
-      <video id="video" playsinline muted autoplay aria-label="कैमरे का दृश्य (सिर्फ़ देखने वालों के लिए)"></video>
-      <canvas id="overlay" aria-hidden="true"></canvas>
-    </div>
-    <h2>जाँच-सूची</h2>
-    <ul id="checks" aria-label="जाँच-सूची"><li>कैमरा शुरू होने पर यहाँ सूची दिखेगी।</li></ul>
     <p class="note" id="counter">सफल प्रयास: 0</p>
+    <p class="note" id="perf"></p>
   </section>
-
-  <div id="live" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
 
   <details>
     <summary>उन्नत सेटिंग (सीमाएँ बदलने के लिए)</summary>
@@ -137,8 +158,62 @@
     <div class="row"><button id="resetBtn" type="button">सेटिंग्स डिफ़ॉल्ट करें</button></div>
   </details>
 
-  <p class="note">सुझाव: पहले सादी, एक रंग की पृष्ठभूमि (दीवार या मेज़) के सामने अभ्यास कीजिए। मोबाइल पर कैमरे के लिए पेज HTTPS पर खुलना चाहिए (GitHub Pages पर खुलता है)।</p>
+  <p class="note">सुझाव: पहले सादी, एक रंग की पृष्ठभूमि (दीवार या मेज़) के सामने अभ्यास कीजिए। कैमरे के लिए पेज HTTPS पर खुलना चाहिए (GitHub Pages पर खुलता है)।
+    सिमुलेशन स्क्रीन में "वापस" बटन (ऊपर बाएँ) से बाहर आ सकते हैं, या Escape दबाइए।</p>
 </main>
+
+<!-- Amazon जैसी स्क्रीन -->
+<div id="sim" class="sim" hidden role="dialog" aria-modal="true" aria-label="सत्यापन सिमुलेशन स्क्रीन">
+  <video id="video" playsinline muted autoplay aria-hidden="true"></video>
+  <canvas id="overlay" aria-hidden="true"></canvas>
+
+  <button id="backBtn" class="sim-back" type="button" aria-label="वापस। कैमरा बंद करें">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+  </button>
+
+  <div id="banner" class="sim-banner" role="status" aria-live="off">Loading camera…</div>
+
+  <div id="frameId" class="sim-frame" aria-hidden="true">
+    <div id="bracket" class="sim-bracket"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div>
+    <div class="sim-tray">
+      <svg viewBox="0 0 110 70" aria-hidden="true"><rect x="2" y="2" width="106" height="66" rx="4" fill="#fff" stroke="#10107a" stroke-width="3"/>
+        <circle cx="30" cy="26" r="11" fill="#10107a"/><path d="M12 58c2-14 10-18 18-18s16 4 18 18z" fill="#10107a"/>
+        <rect x="56" y="18" width="40" height="5" fill="#10107a"/><rect x="56" y="30" width="30" height="5" fill="#10107a"/><rect x="56" y="48" width="44" height="6" fill="#10107a"/></svg>
+      <span>Front of ID</span>
+    </div>
+  </div>
+
+  <button id="tipsBtn" class="sim-tips" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.5" stroke-linecap="round"/></svg>
+    <span>Capture Tips</span>
+  </button>
+
+  <button id="panelBtn" class="sim-panelbtn" type="button" aria-expanded="false" aria-controls="checkPanel">जाँच-सूची दिखाएँ</button>
+  <button id="reportBtn" class="sim-report" type="button">पूरी रिपोर्ट सुनिए</button>
+  <button id="torchBtn" class="sim-torch" type="button" aria-label="टॉर्च चालू या बंद करें">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/></svg>
+  </button>
+
+  <div id="checkPanel" class="sim-panel" hidden>
+    <ul id="checks" class="list" aria-label="जाँच-सूची"><li>जाँच-सूची यहाँ दिखेगी।</li></ul>
+  </div>
+  <div id="foot" class="sim-foot" aria-hidden="true"></div>
+</div>
+
+<dialog id="tipsDlg" aria-labelledby="tipsTitle">
+  <h2 id="tipsTitle">Capture Tips (सुझाव)</h2>
+  <ul class="list">
+    <li>कार्ड पूरा फ्रेम के भीतर और बीच में रखिए। चारों कोने साफ़ दिखने चाहिए।</li>
+    <li>कार्ड सीधा रखिए, आड़ा-तिरछा या घूमा हुआ नहीं।</li>
+    <li>अच्छी रोशनी में रखिए, चमक (glare) और परछाईं से बचिए।</li>
+    <li>लिखावट और फोटो पढ़ने लायक साफ़ हों। फ़ोन और कार्ड स्थिर रखिए।</li>
+    <li>उंगलियाँ कार्ड के किनारों और कोनों से हटाकर रखिए।</li>
+    <li>सादी, एक रंग की पृष्ठभूमि के सामने रखिए।</li>
+  </ul>
+  <div class="row"><button id="tipsClose" class="primary" type="button">ठीक है</button></div>
+</dialog>
+
+<div id="live" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
 
 <script src="core.js"></script>
 <script>
@@ -148,6 +223,7 @@ const $ = (id) => document.getElementById(id);
 const video = $('video'), overlay = $('overlay'), octx = overlay.getContext('2d');
 const work = document.createElement('canvas'), wctx = work.getContext('2d', { willReadFrequently: true });
 const crop = document.createElement('canvas'), cctx = crop.getContext('2d', { willReadFrequently: true });
+const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 
 const NUM_FIELDS = [
   ['sizeMin', 'कार्ड का न्यूनतम आकार (गाइड का अंश)', 0.01],
@@ -159,6 +235,8 @@ const NUM_FIELDS = [
   ['minBrightness', 'न्यूनतम चमक (0 से 255)', 5],
   ['glareFrac', 'चमक (glare) का अधिकतम अंश', 0.01],
   ['sharpMin', 'साफ़पन की न्यूनतम सीमा (कार्ड)', 10],
+  ['minDetail', 'कार्ड के भीतर न्यूनतम बारीकी (लिखावट/फोटो)', 0.002],
+  ['edgeSupport', 'किनारे के प्रमाण की न्यूनतम सीमा (0 से 1)', 0.05],
   ['faceSharpMin', 'साफ़पन की न्यूनतम सीमा (चेहरा)', 5],
   ['faceSizeMin', 'चेहरे का न्यूनतम आकार', 0.01],
   ['faceSizeMax', 'चेहरे का अधिकतम आकार', 0.01],
@@ -170,6 +248,8 @@ const NUM_FIELDS = [
   ['speechRate', 'बोलने की गति (1 = सामान्य)', 0.1]
 ];
 const EXTRA_DEFAULTS = { faceSharpMin: 30, holdSeconds: 2, speechRate: 1 };
+const CHECKBOXES = ['shortMsgs', 'stereo', 'beep', 'photoCheck', 'showLines'];
+const SELECTS = ['facing', 'moveWhat', 'placement', 'cardType', 'voiceMode'];
 
 function defaults() { return Object.assign({}, IDCore.DEFAULTS, EXTRA_DEFAULTS); }
 
@@ -189,44 +269,49 @@ function numVal(key) { const v = parseFloat($('f_' + key).value); return isFinit
 function saveSettings() {
   try {
     const o = { ids: {} };
-    ['facing', 'moveWhat', 'placement', 'cardType', 'voiceMode'].forEach(k => o.ids[k] = $(k).value);
-    ['beep', 'photoCheck'].forEach(k => o.ids[k] = $(k).checked);
+    SELECTS.forEach(k => o.ids[k] = $(k).value);
+    CHECKBOXES.forEach(k => o.ids[k] = $(k).checked);
     NUM_FIELDS.forEach(([k]) => o[k] = numVal(k));
-    localStorage.setItem('idhelper.v1', JSON.stringify(o));
+    localStorage.setItem('idhelper.v2', JSON.stringify(o));
   } catch (e) { /* निजी मोड में स्टोरेज बंद हो सकता है */ }
 }
 function loadSettings() {
   try {
-    const o = JSON.parse(localStorage.getItem('idhelper.v1') || 'null'); if (!o) return;
+    const o = JSON.parse(localStorage.getItem('idhelper.v2') || 'null'); if (!o) return;
     Object.entries(o.ids || {}).forEach(([k, v]) => { const el = $(k); if (!el) return; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; });
     NUM_FIELDS.forEach(([k]) => { if (o[k] !== undefined) $('f_' + k).value = o[k]; });
   } catch (e) { /* अनदेखा */ }
 }
 
-function getSettings(actualFacing) {
+function currentMode() { return document.querySelector('input[name=mode]:checked').value; }
+
+function getSettings(actualFacing, guideNorm) {
   const s = {
     facing: actualFacing || $('facing').value,
     moveWhat: $('moveWhat').value, placement: $('placement').value,
-    cardAspect: $('cardType').value === 'any' ? null : 1.586
+    cardAspect: $('cardType').value === 'any' ? null : 1.586,
+    shortMsgs: $('shortMsgs').checked,
+    guideNorm: guideNorm || null
   };
   NUM_FIELDS.forEach(([k]) => { s[k] = numVal(k); });
   return s;
 }
 
 /* ---------------- आवाज़ ---------------- */
-let hiVoice = null;
+let hiVoice = null, lastSpokenAt = 0;
 function loadVoices() {
   if (!('speechSynthesis' in window)) return;
-  const v = speechSynthesis.getVoices();
-  hiVoice = v.find(x => /^hi/i.test(x.lang)) || null;
+  hiVoice = speechSynthesis.getVoices().find(x => /^hi/i.test(x.lang)) || null;
 }
 if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+
+function isSpeaking() { return 'speechSynthesis' in window && speechSynthesis.speaking; }
 
 function speak(text, interrupt = true) {
   const mode = $('voiceMode').value;
   if (mode === 'aria' || mode === 'both') {
     const el = $('live'); el.textContent = '';
-    setTimeout(() => { el.textContent = text; }, 60);
+    setTimeout(() => { el.textContent = text; }, 40);
   }
   if ((mode === 'tts' || mode === 'both') && 'speechSynthesis' in window) {
     if (interrupt) speechSynthesis.cancel();
@@ -238,12 +323,15 @@ function speak(text, interrupt = true) {
 }
 
 let actx = null;
-function beep(freq, ms = 90, vol = 0.08) {
+function tone(freq, ms = 90, vol = 0.08, pan = 0) {
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     const o = actx.createOscillator(), g = actx.createGain();
     o.frequency.value = freq; o.type = 'sine'; g.gain.value = vol;
-    o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + ms / 1000);
+    o.connect(g);
+    if (pan !== 0 && actx.createStereoPanner) { const p = actx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(actx.destination); }
+    else g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + ms / 1000);
   } catch (e) { /* अनदेखा */ }
 }
 
@@ -257,16 +345,14 @@ function ensureFaceModel() {
   if (faceDetector) return Promise.resolve(true);
   if (faceLoading) return faceLoading;
   faceLoading = (async () => {
-    setStatus('चेहरा पहचानने वाला मॉडल डाउनलोड हो रहा है। कृपया प्रतीक्षा कीजिए।', '');
+    setBanner('चेहरा पहचानने वाला मॉडल डाउनलोड हो रहा है…', '');
     try {
       const vision = await import(MP_BASE + '/vision_bundle.mjs');
       const fileset = await vision.FilesetResolver.forVisionTasks(MP_BASE + '/wasm');
       for (const delegate of ['GPU', 'CPU']) {
         try {
           faceDetector = await vision.FaceDetector.createFromOptions(fileset, {
-            baseOptions: { modelAssetPath: FACE_MODEL, delegate },
-            runningMode: 'VIDEO', minDetectionConfidence: 0.5
-          });
+            baseOptions: { modelAssetPath: FACE_MODEL, delegate }, runningMode: 'VIDEO', minDetectionConfidence: 0.5 });
           break;
         } catch (e) { faceDetector = null; }
       }
@@ -275,7 +361,7 @@ function ensureFaceModel() {
       return true;
     } catch (e) {
       console.error(e);
-      speak('चेहरा पहचानने वाला मॉडल लोड नहीं हो सका। इंटरनेट जाँचिए। ID जाँच बिना फोटो-जाँच के चलती रहेगी।', false);
+      speak('चेहरा पहचानने वाला मॉडल लोड नहीं हो सका। इंटरनेट जाँचिए।', false);
       faceLoading = null;
       return false;
     }
@@ -286,22 +372,14 @@ function ensureFaceModel() {
 function mapFaces(det, vw, vh) {
   return (det && det.detections ? det.detections : []).map(d => {
     const b = d.boundingBox, k = d.keypoints || [];
-    const f = { x: b.originX, y: b.originY, w: b.width, h: b.height, score: d.categories && d.categories[0] ? d.categories[0].score : 1 };
+    const f = { x: b.originX, y: b.originY, w: b.width, h: b.height };
     if (k.length >= 3) f.kp = { eyeA: { x: k[0].x * vw, y: k[0].y * vh }, eyeB: { x: k[1].x * vw, y: k[1].y * vh }, nose: { x: k[2].x * vw, y: k[2].y * vh } };
     return f;
   });
 }
 
-/* ---------------- मुख्य चक्र ---------------- */
-let stream = null, timer = null, busy = false, running = false, actualFacing = 'environment';
-let lastResult = null, lastSharp = null, lastSpokenKey = '', lastSpokenAt = 0;
-let pendingKey = '', pendingCount = 0, okStreak = 0, successFired = false, successCount = 0, tick = 0;
-let photoState = { ok: undefined, at: 0 };
-const INTERVAL = 250;
-
-function setStatus(text, cls) {
-  const el = $('status'); el.textContent = text; el.className = cls || '';
-}
+/* ---------------- स्थिति और जाँच-सूची ---------------- */
+function setBanner(text, cls) { const b = $('banner'); b.textContent = text; b.className = 'sim-banner' + (cls ? ' ' + cls : ''); }
 
 function renderChecks(res) {
   const ul = $('checks'); ul.innerHTML = '';
@@ -312,6 +390,19 @@ function renderChecks(res) {
   });
 }
 
+/* ---------------- गाइड-आयत का वीडियो-निर्देशांक में रूपांतरण ---------------- */
+// वीडियो स्क्रीन पर object-fit: cover से दिखता है; ब्रैकेट-बॉक्स (Amazon जैसा) उसी पर रखा है
+function guideNormFromStage(vw, vh) {
+  const stage = $('sim').getBoundingClientRect(), box = $('bracket').getBoundingClientRect();
+  if (!stage.width || !stage.height || !box.width) return null;
+  const scale = Math.max(stage.width / vw, stage.height / vh);
+  const dw = vw * scale, dh = vh * scale, ox = (stage.width - dw) / 2, oy = (stage.height - dh) / 2;
+  const gx = (box.left - stage.left - ox) / scale, gy = (box.top - stage.top - oy) / scale;
+  const gw = box.width / scale, gh = box.height / scale;
+  return { cx: (gx + gw / 2) / vw, cy: (gy + gh / 2) / vh, w: gw / vw, h: gh / vh };
+}
+
+/* ---------------- विश्लेषण के सहायक ---------------- */
 function cropLap(sx, sy, sw, sh, tw) {
   const vw = video.videoWidth, vh = video.videoHeight;
   sx = Math.max(0, sx); sy = Math.max(0, sy); sw = Math.min(vw - sx, sw); sh = Math.min(vh - sy, sh);
@@ -322,32 +413,33 @@ function cropLap(sx, sy, sw, sh, tw) {
   return IDCore.laplacianVariance(cctx.getImageData(0, 0, tw, th).data, tw, th);
 }
 
+let photoState = { ok: undefined, at: 0 };
 async function photoOnCard(quad, vw, vh) {
-  // कार्ड का बाहरी बॉक्स काटकर बाएँ और दाएँ हिस्सों में चेहरा खोजना (फोटो किसी भी ओर हो सकती है)
   const xs = quad.map(p => p.x * vw), ys = quad.map(p => p.y * vh);
   const x0 = Math.max(0, Math.min(...xs)), x1 = Math.min(vw, Math.max(...xs));
   const y0 = Math.max(0, Math.min(...ys)), y1 = Math.min(vh, Math.max(...ys));
   const bw = x1 - x0, bh = y1 - y0; if (bw < 40 || bh < 30) return false;
-  let found = false;
   for (const half of [0, 1]) {
-    const sx = x0 + half * bw * 0.5, sw = bw * 0.5;
-    const tw = 320, th = Math.max(8, Math.round(tw * bh / sw));
+    const sx = x0 + half * bw * 0.5, sw = bw * 0.5, tw = 320, th = Math.max(8, Math.round(tw * bh / sw));
     crop.width = tw; crop.height = th;
     cctx.drawImage(video, sx, y0, sw, bh, 0, 0, tw, th);
     const r = faceDetector.detectForVideo(crop, performance.now() + half);
-    if (r && r.detections && r.detections.length) { found = true; break; }
+    if (r && r.detections && r.detections.length) return true;
   }
-  return found;
+  return false;
 }
 
-function drawOverlay(vw, vh, guide, shapes, ok) {
-  if (overlay.width !== vw) { overlay.width = vw; overlay.height = vh; }
+function drawOverlay(vw, vh, guide, shapes, ok, mode) {
+  if (overlay.width !== vw || overlay.height !== vh) { overlay.width = vw; overlay.height = vh; }
   octx.clearRect(0, 0, vw, vh);
+  if (!$('showLines').checked) return;
   const lw = Math.max(3, vw / 200);
-  octx.lineWidth = lw; octx.strokeStyle = '#ffd400'; octx.setLineDash([lw * 3, lw * 2]);
-  if (guide.round) { octx.beginPath(); octx.ellipse(guide.x + guide.w / 2, guide.y + guide.h / 2, guide.w / 2, guide.h / 2, 0, 0, Math.PI * 2); octx.stroke(); }
-  else octx.strokeRect(guide.x, guide.y, guide.w, guide.h);
-  octx.setLineDash([]); octx.strokeStyle = ok ? '#2bd45f' : '#ff4d4d'; octx.fillStyle = octx.strokeStyle;
+  octx.lineWidth = lw;
+  if (mode === 'face') {
+    octx.strokeStyle = '#ffffff'; octx.beginPath();
+    octx.ellipse(guide.x + guide.w / 2, guide.y + guide.h / 2, guide.w / 2, guide.h / 2, 0, 0, Math.PI * 2); octx.stroke();
+  }
+  octx.strokeStyle = ok ? '#2bd45f' : '#ff4d4d'; octx.fillStyle = octx.strokeStyle;
   shapes.forEach(sh => {
     if (sh.type === 'quad') {
       octx.beginPath(); sh.pts.forEach((p, i) => i ? octx.lineTo(p.x, p.y) : octx.moveTo(p.x, p.y)); octx.closePath(); octx.stroke();
@@ -356,23 +448,28 @@ function drawOverlay(vw, vh, guide, shapes, ok) {
   });
 }
 
+/* ---------------- मुख्य विश्लेषण ---------------- */
+let stream = null, timer = null, busy = false, running = false, actualFacing = 'environment';
+let lastResult = null, lastSharp = null, torchOn = false;
+const INTERVAL = 200;
+
 async function analyze() {
   const vw = video.videoWidth, vh = video.videoHeight;
   if (!vw || !vh) return;
-  const mode = document.querySelector('input[name=mode]:checked').value;
-  const s = getSettings(actualFacing);
+  const mode = currentMode();
   const aw = 240, ah = Math.round(aw * vh / vw);
   work.width = aw; work.height = ah;
   wctx.drawImage(video, 0, 0, aw, ah);
   const img = wctx.getImageData(0, 0, aw, ah).data;
-  let res, guide, shapes = [];
+  let res, guide, shapes = [], s;
 
   if (mode === 'id') {
+    s = getSettings(actualFacing, guideNormFromStage(vw, vh));
     const det = IDCore.detectCard(img, aw, ah);
     const extra = {};
     if (det && det.found) {
       const q = det.quad;
-      const xs = q.map(p => p.x * aw), ys = q.map(p => p.y * ah);
+      const xs = q.map(p => clampN(p.x, 0, 1) * aw), ys = q.map(p => clampN(p.y, 0, 1) * ah);
       const bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys), by1 = Math.max(...ys);
       const insetX = (bx1 - bx0) * 0.12, insetY = (by1 - by0) * 0.12;
       const st = IDCore.brightnessStats(img, aw, ah, bx0 + insetX, by0 + insetY, bx1 - insetX, by1 - insetY);
@@ -388,12 +485,13 @@ async function analyze() {
         }
         if (photoState.ok !== undefined) extra.photo = photoState.ok;
       }
-      shapes.push({ type: 'quad', pts: q.map(p => ({ x: p.x * vw, y: p.y * vh })) });
     }
     res = IDCore.evaluateCard(det, vw, vh, extra, s);
+    if (det && det.found && res.primaryId !== 'found') shapes.push({ type: 'quad', pts: det.quad.map(p => ({ x: p.x * vw, y: p.y * vh })) });
     guide = IDCore.guideRect(vw, vh, s);
   } else {
-    if (!faceDetector) { setStatus('चेहरा पहचानने वाला मॉडल अभी तैयार नहीं है।', ''); return; }
+    s = getSettings(actualFacing, null);
+    if (!faceDetector) { setBanner('चेहरा पहचानने वाला मॉडल अभी तैयार नहीं है।', ''); return; }
     const det = faceDetector.detectForVideo(video, performance.now());
     const faces = mapFaces(det, vw, vh);
     const extra = {};
@@ -408,131 +506,172 @@ async function analyze() {
     faces.forEach(f => shapes.push({ type: 'box', x: f.x, y: f.y, w: f.w, h: f.h }));
     res = IDCore.evaluateFace(faces, vw, vh, extra, s);
     const side = 0.78 * Math.min(vw, vh);
-    guide = { x: (vw - side) / 2, y: (vh - side) / 2, w: side, h: side, round: true };
+    guide = { x: (vw - side) / 2, y: (vh - side) / 2, w: side, h: side };
   }
-
   lastResult = res;
-  drawOverlay(vw, vh, guide, shapes, res.ok);
-  renderChecks(res);
-  handleGuidance(res, s);
+  drawOverlay(vw, vh, guide, shapes, res.ok, mode);
+  if (!$('checkPanel').hidden) renderChecks(res);
+  handleGuidance(res, s, mode);
 }
 
-function handleGuidance(res, s) {
+/* ---------------- निर्देश बोलने की नीति ---------------- */
+let seenKey = '', seenCount = 0, spokenKey = '', okStreak = 0, successFired = false, successCount = 0, tick = 0;
+
+function handleGuidance(res, s, mode) {
   const now = Date.now();
   tick++;
+  // स्टीरियो ध्वनि: जिस कान में आवाज़, वस्तु उसी ओर; ऊँची टोन = वस्तु ऊपर
+  if ($('stereo').checked && res.metrics && typeof res.metrics.dx === 'number' && tick % 2 === 0) {
+    const flip = mode === 'face' ? true : s.facing === 'user';
+    const userDx = res.metrics.dx * (flip ? -1 : 1);
+    if (res.ok) tone(1000, 80, 0.06, 0);
+    else tone(520 - clampN(res.metrics.dy * 2, -1, 1) * 220, 100, 0.07, clampN(userDx * 2.5, -1, 1));
+  }
   if (res.ok) {
-    setStatus('सब शर्तें ठीक हैं। स्थिर रहिए।', 'ok');
-    okStreak++; pendingKey = ''; pendingCount = 0;
-    if (okStreak === 1 && lastSpokenKey !== 'OK') { speak('बिल्कुल सही। अब स्थिर रहिए।'); lastSpokenKey = 'OK'; }
+    setBanner('सब शर्तें ठीक हैं। स्थिर रहिए।', 'ok');
+    okStreak++; seenKey = ''; seenCount = 0;
+    if (okStreak === 1 && spokenKey !== 'OK') { speak('बिल्कुल सही। स्थिर रहिए।'); spokenKey = 'OK'; }
     if (okStreak * INTERVAL >= numVal('holdSeconds') * 1000 && !successFired) {
       successFired = true; successCount++;
       $('counter').textContent = 'सफल प्रयास: ' + successCount;
       speak('सभी शर्तें पूरी हुईं।');
       if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
     }
-    if ($('beep').checked && tick % 2 === 0 && !(window.speechSynthesis && speechSynthesis.speaking)) beep(1320, 70);
+    if ($('beep').checked && tick % 2 === 0) tone(1320, 70);
     return;
   }
   okStreak = 0; successFired = false;
-  setStatus(res.primary || '…', 'bad');
-  const key = res.primaryId + '|' + res.primary;
-  if (key === pendingKey) pendingCount++; else { pendingKey = key; pendingCount = 1; }
-  const sinceLast = now - lastSpokenAt;
-  // एक ही संदेश दो बार लगातार दिखे तभी बोलें; वही संदेश 6 सेकंड से पहले न दोहराएँ
-  if (pendingCount >= 2 && sinceLast > 1500 && (key !== lastSpokenKey || sinceLast > 6000)) {
-    speak(res.primary); lastSpokenKey = key;
+  const text = (s.shortMsgs && res.primaryShort) ? res.primaryShort : res.primary;
+  setBanner(text || '…', 'bad');
+  const key = res.primaryKey || res.primaryId || 'x';
+  if (key === seenKey) seenCount++; else { seenKey = key; seenCount = 1; }
+  // एक ही स्थिति कुछ फ्रेम टिके तभी बोलें (झूठी चमक से बचने के लिए); "कार्ड नहीं दिख रहा" के लिए ज़्यादा इंतज़ार
+  const needed = key === 'none' ? 4 : ((spokenKey === 'none' || spokenKey === '' || spokenKey === 'OK') ? 3 : 2);
+  const changed = key !== spokenKey, since = now - lastSpokenAt;
+  const gap = changed ? 700 : (key === 'none' ? 9000 : 4500);   // वही संदेश बार-बार नहीं दोहराना
+  if (seenCount >= needed && since >= gap) {
+    if (!(isSpeaking() && !changed)) { speak(text, changed || !isSpeaking()); spokenKey = key; }
   }
-  if ($('beep').checked && tick % 3 === 0 && !(window.speechSynthesis && speechSynthesis.speaking)) beep(280 + res.score * 800, 70);
+  if ($('beep').checked && tick % 3 === 0) tone(280 + res.score * 800, 70);
 }
 
 async function loop() {
   if (!running) return;
   if (!busy) {
     busy = true;
+    const t0 = performance.now();
     try { await analyze(); } catch (e) { console.error(e); }
+    $('perf').textContent = 'विश्लेषण का समय: ' + Math.round(performance.now() - t0) + ' मिलीसेकंड प्रति फ्रेम';
     busy = false;
   }
   timer = setTimeout(loop, INTERVAL);
 }
 
-/* ---------------- कैमरा चालू/बंद ---------------- */
+/* ---------------- शुरू / रोकें ---------------- */
 async function start() {
   if (running) return;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    speak('यह ब्राउज़र कैमरा नहीं दे सकता। पेज HTTPS पर खोलिए।'); setStatus('कैमरा उपलब्ध नहीं है। पेज HTTPS पर खोलिए।', 'bad'); return;
+    speak('यह ब्राउज़र कैमरा नहीं दे सकता। पेज HTTPS पर खोलिए।'); return;
   }
-  const mode = document.querySelector('input[name=mode]:checked').value;
+  const mode = currentMode();
   saveSettings();
+  openSim(mode);
   try {
-    const want = $('facing').value;
+    const portrait = window.innerHeight >= window.innerWidth;
     stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: want }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      video: { facingMode: { ideal: $('facing').value },
+               width: { ideal: portrait ? 720 : 1280 }, height: { ideal: portrait ? 1280 : 720 } }, audio: false });
   } catch (e) {
-    speak('कैमरा नहीं खुल सका। कैमरे की अनुमति दीजिए।'); setStatus('कैमरा नहीं खुल सका: ' + e.name, 'bad'); return;
+    closeSim(); speak('कैमरा नहीं खुल सका। कैमरे की अनुमति दीजिए।');
+    $('perf').textContent = 'कैमरा नहीं खुल सका: ' + e.name; return;
   }
-  const st = stream.getVideoTracks()[0].getSettings();
+  const track = stream.getVideoTracks()[0], st = track.getSettings();
   actualFacing = st.facingMode || $('facing').value;
   const mirror = actualFacing === 'user';
   video.classList.toggle('mirror', mirror); overlay.classList.toggle('mirror', mirror);
   video.srcObject = stream;
   await video.play().catch(() => {});
-  running = true; okStreak = 0; successFired = false; pendingKey = ''; lastSpokenKey = ''; photoState = { ok: undefined, at: 0 };
-  $('startBtn').disabled = true; $('stopBtn').disabled = false;
-  if (mode === 'face' || $('photoCheck').checked) {
-    ensureFaceModel();
-  }
-  speak(mode === 'id'
-    ? 'कैमरा चालू है। ID जाँच। कार्ड को कैमरे के सामने लाइए।'
-    : 'कैमरा चालू है। चेहरे की जाँच। चेहरे को कैमरे के सामने लाइए।');
+  running = true; okStreak = 0; successFired = false; seenKey = ''; seenCount = 0; spokenKey = ''; photoState = { ok: undefined, at: 0 };
+  setBanner(mode === 'id' ? 'Hold the ID inside the frame' : 'Position your face inside the oval', '');
+  if (mode === 'face' || $('photoCheck').checked) ensureFaceModel();
+  speak(mode === 'id' ? 'कैमरा चालू है। कार्ड को ब्रैकेट वाले फ्रेम में लाइए।' : 'कैमरा चालू है। चेहरे को अंडाकार के बीच में लाइए।');
   loop();
+}
+
+function openSim(mode) {
+  $('frameId').hidden = mode !== 'id';
+  $('foot').textContent = String(Math.floor(Math.random() * 9e18)).padStart(19, '1') + ' • ' + new Date().toISOString();
+  setBanner('Loading camera…', '');
+  $('setup').inert = true;
+  $('sim').hidden = false;
+  document.body.style.overflow = 'hidden';
+  $('backBtn').focus();
+}
+function closeSim() {
+  $('sim').hidden = true; $('setup').inert = false;
+  document.body.style.overflow = '';
+  $('checkPanel').hidden = true; $('panelBtn').setAttribute('aria-expanded', 'false'); $('panelBtn').textContent = 'जाँच-सूची दिखाएँ';
+  $('startBtn').focus();
 }
 
 function stop() {
   running = false; clearTimeout(timer);
   if (stream) stream.getTracks().forEach(t => t.stop());
-  stream = null; video.srcObject = null;
+  stream = null; video.srcObject = null; torchOn = false;
   octx.clearRect(0, 0, overlay.width, overlay.height);
-  $('startBtn').disabled = false; $('stopBtn').disabled = true;
   if ('speechSynthesis' in window) speechSynthesis.cancel();
-  setStatus('कैमरा बंद है।', '');
+  closeSim();
+}
+
+async function toggleTorch() {
+  const track = stream && stream.getVideoTracks()[0];
+  const caps = track && track.getCapabilities ? track.getCapabilities() : {};
+  if (!caps.torch) { speak('इस कैमरे में टॉर्च उपलब्ध नहीं है।'); return; }
+  try {
+    torchOn = !torchOn;
+    await track.applyConstraints({ advanced: [{ torch: torchOn }] });
+    speak(torchOn ? 'टॉर्च चालू।' : 'टॉर्च बंद।');
+  } catch (e) { torchOn = false; speak('टॉर्च नहीं चल सकी।'); }
 }
 
 /* ---------------- बटन ---------------- */
 $('startBtn').addEventListener('click', start);
-$('stopBtn').addEventListener('click', stop);
+$('backBtn').addEventListener('click', stop);
+$('torchBtn').addEventListener('click', toggleTorch);
 $('reportBtn').addEventListener('click', () => {
-  if (!lastResult) { speak('अभी कोई रिपोर्ट नहीं है। पहले कैमरा शुरू कीजिए।'); return; }
+  if (!lastResult) { speak('अभी कोई रिपोर्ट नहीं है।'); return; }
   speak(IDCore.reportText(lastResult));
 });
+$('panelBtn').addEventListener('click', () => {
+  const p = $('checkPanel'); p.hidden = !p.hidden;
+  $('panelBtn').setAttribute('aria-expanded', String(!p.hidden));
+  $('panelBtn').textContent = p.hidden ? 'जाँच-सूची दिखाएँ' : 'जाँच-सूची छिपाएँ';
+  if (!p.hidden && lastResult) renderChecks(lastResult);
+});
+$('tipsBtn').addEventListener('click', () => { const d = $('tipsDlg'); if (d.showModal) d.showModal(); else d.setAttribute('open', ''); });
+$('tipsClose').addEventListener('click', () => { const d = $('tipsDlg'); if (d.close) d.close(); else d.removeAttribute('open'); });
 $('testVoiceBtn').addEventListener('click', () => {
-  speak('नमस्ते। यह आवाज़ की जाँच है। कार्ड को थोड़ा दाईं ओर ले जाइए।');
-  if (!hiVoice && $('voiceMode').value !== 'aria') {
-    setStatus('इस फ़ोन में हिंदी आवाज़ नहीं मिली। फ़ोन की Text-to-speech सेटिंग में हिंदी आवाज़ जोड़िए, या "स्क्रीन रीडर से" विकल्प चुनिए।', 'bad');
-  }
+  speak('नमस्ते। यह आवाज़ की जाँच है। कार्ड थोड़ा दाईं ओर।');
+  if (!hiVoice && $('voiceMode').value !== 'aria') $('perf').textContent = 'इस फ़ोन में हिंदी आवाज़ नहीं मिली। फ़ोन की Text-to-speech सेटिंग में हिंदी आवाज़ जोड़िए, या "स्क्रीन रीडर से" विकल्प चुनिए।';
 });
 $('calibBtn').addEventListener('click', () => {
-  if (lastSharp === null) { speak('पहले कैमरा चालू करके कार्ड या चेहरा सही स्थिति में रखिए।'); return; }
-  const mode = document.querySelector('input[name=mode]:checked').value;
-  const key = mode === 'id' ? 'sharpMin' : 'faceSharpMin';
-  const v = Math.max(5, Math.round(lastSharp * 0.5));
-  $('f_' + key).value = v; saveSettings();
+  if (lastSharp === null) { speak('पहले कैमरा चालू करके कार्ड या चेहरा सही स्थिति में रखिए, फिर यह बटन दबाइए।'); return; }
+  const key = currentMode() === 'id' ? 'sharpMin' : 'faceSharpMin';
+  $('f_' + key).value = Math.max(5, Math.round(lastSharp * 0.5)); saveSettings();
   speak('साफ़पन का पैमाना अभी की तस्वीर के आधे पर सेट हो गया।');
 });
 $('resetBtn').addEventListener('click', () => {
-  try { localStorage.removeItem('idhelper.v1'); } catch (e) { /* अनदेखा */ }
+  try { localStorage.removeItem('idhelper.v2'); } catch (e) { /* अनदेखा */ }
   buildFields(); speak('सेटिंग्स डिफ़ॉल्ट हो गईं।');
 });
-['facing', 'moveWhat', 'placement', 'cardType', 'voiceMode', 'beep', 'photoCheck'].forEach(id => $(id).addEventListener('change', () => {
+SELECTS.concat(CHECKBOXES).forEach(id => $(id).addEventListener('change', () => {
   saveSettings();
   if (id === 'photoCheck' && $(id).checked && running) ensureFaceModel();
 }));
-document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => {
-  if (running) { stop(); }
-  lastResult = null; $('checks').innerHTML = '<li>कैमरा शुरू होने पर यहाँ सूची दिखेगी।</li>';
-}));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && running && !$('tipsDlg').open) stop(); });
 
 buildFields(); loadSettings();
-window.addEventListener('pagehide', stop);
+window.addEventListener('pagehide', () => { if (running) stop(); });
 </script>
 </body>
 </html>
